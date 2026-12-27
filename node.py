@@ -1,6 +1,11 @@
+from blockchain import Blockchain
+from verification import Verification
+
+
 class Node:
     def __init__(self):
-        self.blockchain = []
+        self.id = "MAX"
+        self.blockchain = Blockchain(self.id)
 
     def get_transaction_value(self):
         # Convert the user's input from text to a floating-point number.
@@ -14,7 +19,7 @@ class Node:
 
     def print_blockchain_elements(self, blockchain):
         # Output the blockchain list to console.
-        for block in self.blockchain:
+        for block in self.blockchain.chain:
             print("Outputting block...")
             print(block)
         else:
@@ -33,20 +38,21 @@ class Node:
             if user_choice == '1':
                 tx_data = self.get_transaction_value()
                 recipient, amount = tx_data
-                if add_transaction(recipient, amount=amount):
+                if self.blockchain.add_transaction(recipient, self.id, amount=amount):
                     print("Transaction Successful.")
                 else:
                     print("Transaction failed..!")
-                print(open_transactions)
+                print(self.blockchain.open_transactions)
             elif user_choice == '2':
-                if mine_block():
-                    open_transactions = []
-                    save_data()
+                self.blockchain.mine_block()
             elif user_choice == '3':
                 self.print_blockchain_elements()
             elif user_choice == '4':
                 verifier = Verification()
-                if verifier.verify_transactions():
+                if verifier.verify_transactions(
+                        self.blockchain.open_transactions,
+                        self.blockchain.get_balance(),
+                ):
                     print("All transactions are valid.")
                 else:
                     print("There are invalid transactions.")
@@ -55,10 +61,18 @@ class Node:
             else:
                 print("Invalid")
             verifier = Verification()
-            if not verifier.verify_chain(self.blockchain):
+            if not verifier.verify_chain(self.blockchain.chain):
                 self.print_blockchain_elements()
                 print("Invalid blockchain!")
                 break
-            print("Balance of {}: {:6.2f}".format("Max", get_balance("Max")))
+            print(
+                "Balance of {}: {:6.2f}".format(
+                    self.id,
+                    self.blockchain.get_balance(),
+                ),
+            )
         else:
             print("User left!")
+
+node = Node()
+node.listen_for_input()
