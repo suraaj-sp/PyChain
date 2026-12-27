@@ -2,7 +2,8 @@ from hash_util import hash_block, hash_string_256
 
 
 class Verification:
-    def valid_proof(self, transactions, last_hash, proof):
+    @staticmethod
+    def valid_proof(transactions, last_hash, proof):
         # Build the proof-of-work candidate from pending transactions,
         # the previous block hash, and the candidate proof number.
         guess = (str([tx.to_ordered_dict() for tx in transactions]) + str(
@@ -13,7 +14,8 @@ class Verification:
         print(guess_hash)
         return guess_hash[:2] == '00'
 
-    def verify_chain(self, blockchain):
+    @classmethod
+    def verify_chain(cls, blockchain):
         # Check every block after genesis, including its link and proof.
         for index, block in enumerate(blockchain):
             # The genesis block has no previous block and needs no link check.
@@ -24,7 +26,7 @@ class Verification:
             if block.previous_hash != hash_block(blockchain[index - 1]):
                 return False
             # Exclude the final mining reward, then verify the stored proof.
-            if not self.valid_proof(
+            if not cls.valid_proof(
                     block.transactions[:-1],
                     block.previous_hash,
                     block.proof,
@@ -33,11 +35,13 @@ class Verification:
                 return False
         return True
 
-    def verify_transaction(self, transaction,get_balance):
+    @staticmethod
+    def verify_transaction(transaction, get_balance):
         # A transaction is valid when the sender's balance covers its amount.
         sender_balance = get_balance()
         return sender_balance >= transaction.amount
 
-    def verify_transactions(self, open_transactions, get_balance):
+    @classmethod
+    def verify_transactions(cls, open_transactions, get_balance):
         # Every pending transaction must pass validation for the whole set to pass.
-        return all([self.verify_transaction(tx) for tx in open_transactions])
+        return all([cls.verify_transaction(tx) for tx in open_transactions])
