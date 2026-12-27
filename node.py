@@ -23,11 +23,11 @@ class Node:
 
     def print_blockchain_elements(self, blockchain):
         # Output the blockchain list to console.
-        for block in self.blockchain.get_chain():
+        for block in self.blockchain.chain:
             print("Outputting block...")
             print(block)
         else:
-            print("$" * 50 * len(self.blockchain.get_chain()))
+            print("$" * 50 * len(self.blockchain.chain))
 
     def listen_for_input(self):
         waiting_for_input = True
@@ -50,7 +50,7 @@ class Node:
             elif user_choice == '2':
                 self.blockchain.mine_block()
             elif user_choice == '3':
-                self.print_blockchain_elements()
+                self.print_blockchain_elements(self.blockchain.chain)
             elif user_choice == '4':
                 if Verification.verify_transactions(
                         self.blockchain.get_open_transactions(),
@@ -64,8 +64,8 @@ class Node:
             else:
                 print("Invalid")
 
-            if not Verification.verify_chain(self.blockchain.get_chain()):
-                self.print_blockchain_elements()
+            if not Verification.verify_chain(self.blockchain.chain):
+                self.print_blockchain_elements(self.blockchain.chain)
                 print("Invalid blockchain!")
                 break
             print(

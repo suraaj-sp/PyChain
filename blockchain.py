@@ -25,8 +25,13 @@ class Blockchain:
         self.load_data()
         self.hosting_node = hosting_node_id
 
-    def get_chain(self):
+    @property
+    def chain(self):
         return self.__chain[:]
+
+    @chain.setter
+    def chain(self, val):
+        self.__chain = val
 
     def get_open_transactions(self):
         return self.__open_transactions
@@ -55,7 +60,7 @@ class Blockchain:
                             block["timestamp"],
                         ),
                     )
-                self.__chain = updated_blockchain
+                self.chain = updated_blockchain
 
                 # The second line is a JSON list of transactions awaiting mining.
                 open_transactions = json.loads(file_content[1])
