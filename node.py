@@ -1,7 +1,7 @@
 """Interactive command-line node for operating the blockchain."""
 
 from blockchain import Blockchain
-from verification import Verification
+from utility.verification import Verification
 
 
 class Node:

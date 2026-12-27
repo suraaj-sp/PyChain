@@ -57,9 +57,9 @@ q. Quit
 | `blockchain.py` | Chain state, mining, balances, and persistence |
 | `block.py` | Block data model |
 | `transactions.py` | Transaction data model |
-| `hash_util.py` | SHA-256 hashing helpers |
-| `verification.py` | Proof-of-work and chain validation |
-| `printable.py` | Shared console representation |
+| `utility/hash_util.py` | SHA-256 hashing helpers |
+| `utility/verification.py` | Proof-of-work and chain validation |
+| `utility/printable.py` | Shared console representation |
 | `blockchain.txt` | Serialized chain and pending transactions |
 
 ## Storage format

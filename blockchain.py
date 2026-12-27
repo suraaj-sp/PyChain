@@ -4,9 +4,9 @@ import json
 from functools import reduce
 
 from block import Block
-from hash_util import hash_block
 from transactions import Transaction
-from verification import Verification
+from utility.hash_util import hash_block
+from utility.verification import Verification
 
 # The reward paid to the participant that mines a new block.
 MINING_REWARD = 10
