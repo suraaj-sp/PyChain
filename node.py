@@ -1,8 +1,12 @@
+"""Interactive command-line node for operating the blockchain."""
+
 from blockchain import Blockchain
 from verification import Verification
 
 
 class Node:
+    """Provide the console interface and hosting participant."""
+
     def __init__(self):
         self.id = "MAX"
         self.blockchain = Blockchain(self.id)

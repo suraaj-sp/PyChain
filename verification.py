@@ -3,19 +3,27 @@ from hash_util import hash_block, hash_string_256
 
 class Verification:
     def valid_proof(self, transactions, last_hash, proof):
+        # Build the proof-of-work candidate from pending transactions,
+        # the previous block hash, and the candidate proof number.
         guess = (str([tx.to_ordered_dict() for tx in transactions]) + str(
             last_hash,
         ) + str(proof)).encode()
+        # A valid proof is accepted only when the SHA-256 hash starts with 00.
         guess_hash = hash_string_256(guess)
         print(guess_hash)
         return guess_hash[:2] == '00'
 
     def verify_chain(self, blockchain):
+        # Check every block after genesis, including its link and proof.
         for index, block in enumerate(blockchain):
+            # The genesis block has no previous block and needs no link check.
             if index == 0:
                 continue
+
+            # Confirm that this block points to the actual hash of the previous block.
             if block.previous_hash != hash_block(blockchain[index - 1]):
                 return False
+            # Exclude the final mining reward, then verify the stored proof.
             if not self.valid_proof(
                     block.transactions[:-1],
                     block.previous_hash,
@@ -26,8 +34,10 @@ class Verification:
         return True
 
     def verify_transaction(self, transaction,get_balance):
+        # A transaction is valid when the sender's balance covers its amount.
         sender_balance = get_balance()
         return sender_balance >= transaction.amount
 
     def verify_transactions(self, open_transactions, get_balance):
+        # Every pending transaction must pass validation for the whole set to pass.
         return all([self.verify_transaction(tx) for tx in open_transactions])

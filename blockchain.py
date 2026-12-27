@@ -1,3 +1,5 @@
+"""Core blockchain state and operations."""
+
 import json
 from functools import reduce
 
@@ -6,93 +8,122 @@ from hash_util import hash_block
 from transactions import Transaction
 from verification import Verification
 
+# The reward paid to the participant that mines a new block.
 MINING_REWARD = 10
 
 
-# The blockchain stores each transaction with a reference to the previous one.
 class Blockchain:
+    """Manage blocks, pending transactions, balances, mining, and persistence."""
+
     def __init__(self, hosting_node_id):
+        # Genesis is the first block; it has no predecessor or prior transactions.
         genesis_block = Block(0, "", [], 100, 0)
         self.chain = [genesis_block]
         self.open_transactions = []
+
+        # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
         self.hosting_node = hosting_node_id
 
     def load_data(self):
+        """Load the chain and pending transactions from blockchain.txt."""
         try:
             with open("blockchain.txt", mode="r") as file:
-                # file_content = pickle.loads(file.read())
                 file_content = file.readlines()
 
-                # blockchain = file_content["Chain"]
-                # open_transactions = file_content["OT"]
+                # The first line is a JSON list containing every saved block.
                 blockchain = json.loads(file_content[0][:-1])
                 updated_blockchain = []
                 for block in blockchain:
+                    # Recreate Transaction objects so they keep their class behavior.
                     converted_tx = [
-                        Transaction(tx["sender"], tx["recipient"], tx["amount"]) for tx
-                        in
-                        block["transactions"]]
-                    updated_block = Block(
-                        block["index"],
-                        block["previous_hash"],
-                        converted_tx,
-                        block["proof"],
-                        block["timestamp"],
+                        Transaction(tx["sender"], tx["recipient"], tx["amount"])
+                        for tx in block["transactions"]
+                    ]
+                    updated_blockchain.append(
+                        Block(
+                            block["index"],
+                            block["previous_hash"],
+                            converted_tx,
+                            block["proof"],
+                            block["timestamp"],
+                        )
                     )
-                    updated_blockchain.append(updated_block)
                 self.chain = updated_blockchain
+
+                # The second line is a JSON list of transactions awaiting mining.
                 open_transactions = json.loads(file_content[1])
                 updated_transactions = []
                 for tx in open_transactions:
-                    updated_transaction = Transaction(
-                        tx["sender"],
-                        tx["recipient"],
-                        tx["amount"],
+                    updated_transactions.append(
+                        Transaction(
+                            tx["sender"],
+                            tx["recipient"],
+                            tx["amount"],
+                        )
                     )
-                    updated_transactions.append(updated_transaction)
                 self.open_transactions = updated_transactions
         except (IOError, IndexError):
+            # A missing or incomplete file leaves the initialized chain in place.
             print("Handled Exception!")
 
     def save_data(self):
+        """Serialize the chain and pending transactions to blockchain.txt."""
         try:
             with open("blockchain.txt", mode="w") as file:
-                savable_chain = [block.__dict__ for block in [Block(
-                    block_el.index,
-                    block_el.previous_hash,
-                    [tx.__dict__ for tx in block_el.transactions],
-                    block_el.proof,
-                    block_el.timestamp,
-                ) for block_el in self.chain]]
+                # Convert blocks and their nested transactions to dictionaries.
+                savable_chain = [
+                    block.__dict__
+                    for block in [
+                        Block(
+                            block_el.index,
+                            block_el.previous_hash,
+                            [tx.__dict__ for tx in block_el.transactions],
+                            block_el.proof,
+                            block_el.timestamp,
+                        )
+                        for block_el in self.chain
+                    ]
+                ]
                 file.write(json.dumps(savable_chain))
                 file.write("\n")
                 savable_tx = [tx.__dict__ for tx in self.open_transactions]
                 file.write(json.dumps(savable_tx))
-                # save_data = {
-                #     "Chain": blockchain,
-                #     "OT": open_transactions,
-                # }
-                # file.write(pickle.dumps(save_data))
         except IOError:
             print("Saving failed!")
 
     def proof_of_work(self):
+        """Find a proof whose hash with the previous hash meets the difficulty."""
         last_block = self.chain[-1]
         last_hash = hash_block(last_block)
         proof = 0
         verifier = Verification()
+
+        # Increment until the candidate hash starts with the required zeros.
         while not verifier.valid_proof(self.open_transactions, last_hash, proof):
             proof += 1
         return proof
 
     def get_balance(self):
+        """Calculate the hosting node's confirmed and pending balance."""
         participant = self.hosting_node
+
+        # Collect amounts sent by this participant in confirmed blocks.
         tx_sender = [
-            [tx.amount for tx in block.transactions if tx.sender == participant]
-            for block in self.chain]
-        open_tx_sender = [tx.amount for tx in self.open_transactions if
-            tx.sender == participant]
+            [
+                tx.amount
+                for tx in block.transactions
+                if tx.sender == participant
+            ]
+            for block in self.chain
+        ]
+
+        # Pending outgoing transactions reduce the available balance immediately.
+        open_tx_sender = [
+            tx.amount
+            for tx in self.open_transactions
+            if tx.sender == participant
+        ]
         tx_sender.append(open_tx_sender)
         amount_sent = reduce(
             lambda tx_sum, tx_amt: tx_sum + sum(tx_amt),
@@ -100,9 +131,15 @@ class Blockchain:
             0,
         )
 
+        # Collect all amounts received by this participant in confirmed blocks.
         tx_recipient = [
-            [tx.amount for tx in block.transactions if tx.recipient == participant]
-            for block in self.chain]
+            [
+                tx.amount
+                for tx in block.transactions
+                if tx.recipient == participant
+            ]
+            for block in self.chain
+        ]
         amount_received = reduce(
             lambda tx_sum, tx_amt: tx_sum + sum(tx_amt),
             tx_recipient,
@@ -112,14 +149,13 @@ class Blockchain:
         return amount_received - amount_sent
 
     def get_last_blockchain_value(self):
-        # Return the latest transaction in the chain.
+        """Return the newest block, or None when no chain exists."""
         if len(self.chain) < 1:
             return None
         return self.chain[-1]
 
     def add_transaction(self, recipient, sender, amount=1.0):
-        # Append a transaction containing the previous transaction and amount.
-        # transaction = {"Sender": sender, "Recipient": recipient, "Amount": amount}
+        """Validate and append a transaction to the pending transaction pool."""
         transaction = Transaction(sender, recipient, amount)
         verifier = Verification()
         if verifier.verify_transaction(transaction, self.get_balance):
@@ -129,16 +165,28 @@ class Blockchain:
         return False
 
     def mine_block(self):
+        """Mine pending transactions into a new block and award the miner."""
         last_block = self.chain[-1]
         hashed_block = hash_block(last_block)
         proof = self.proof_of_work()
-        # reward_transaction = {
-        #     "Sender": "Mining", "Recipient": owner, "Amount": MINING_REWARD,
-        # }
-        reward_transaction = Transaction("MINING", self.hosting_node, MINING_REWARD)
+
+        # Mining acts as a special sender, creating the node's reward.
+        reward_transaction = Transaction(
+            "MINING",
+            self.hosting_node,
+            MINING_REWARD,
+        )
+
+        # Copy pending transactions so mining cannot mutate the pool directly.
         copied_transactions = self.open_transactions[:]
         copied_transactions.append(reward_transaction)
-        block = Block(len(self.chain), hashed_block, copied_transactions, proof)
+
+        block = Block(
+            len(self.chain),
+            hashed_block,
+            copied_transactions,
+            proof,
+        )
         self.chain.append(block)
         self.open_transactions = []
         self.save_data()
