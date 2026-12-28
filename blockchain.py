@@ -3,7 +3,6 @@
 import json
 from functools import reduce
 
-import wallet
 from block import Block
 from transactions import Transaction
 from utility.hash_util import hash_block
@@ -203,6 +202,9 @@ class Blockchain:
 
         # Copy pending transactions so mining cannot mutate the pool directly.
         copied_transactions = self.__open_transactions[:]
+        for tx in copied_transactions:
+            if not Wallet.verify_transaction(tx):
+                return False
         copied_transactions.append(reward_transaction)
 
         block = Block(
@@ -211,12 +213,7 @@ class Blockchain:
             copied_transactions,
             proof,
         )
-        for tx in block.transactions:
-            if not wallet.Wallet.verify_transaction(tx):
-                return False
-        for tx in block.transactions:
-            if not Wallet.verify_transaction(tx):
-                return False
+
         self.__chain.append(block)
         self.__open_transactions = []
         self.save_data()

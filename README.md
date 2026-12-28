@@ -31,7 +31,7 @@ pip install pycryptodome
 From the project directory:
 
 ```bash
-python node.py
+python OLD_node.py
 ```
 
 The node creates a wallet key pair when it starts. Its menu supports:
@@ -63,7 +63,7 @@ q. Quit
 
 | File | Purpose |
 | --- | --- |
-| `node.py` | Interactive command-line interface |
+| `OLD_node.py` | Interactive command-line interface |
 | `blockchain.py` | Chain state, mining, balances, and persistence |
 | `block.py` | Block data model |
 | `transactions.py` | Transaction data model |
