@@ -13,16 +13,7 @@ class Wallet:
         self.public_key = None
 
     def create_keys(self):
-        private_key, public_key = self.generate_keys()
-        self.private_key = private_key
-        self.public_key = public_key
-        try:
-            with open('wallet.txt', 'w') as file:
-                file.write(public_key)
-                file.write('\n')
-                file.write(private_key)
-        except(IOError, IndexError):
-            print("Saving wallet failed!")
+        self.private_key, self.public_key = self.generate_keys()
 
     def load_keys(self):
         try:
@@ -54,7 +45,7 @@ class Wallet:
         )
 
     def sign_transaction(self, sender, recipient, amount):
-        signer = PKCS1_v1_5.new(RSA.importkey(binascii.unhexlify(self.private_key)))
+        signer = PKCS1_v1_5.new(RSA.importKey(binascii.unhexlify(self.private_key)))
         h = SHA256.new(
             (str(sender) + str(recipient) + str(amount)).encode(
                 "UTF-8",

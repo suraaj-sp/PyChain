@@ -48,7 +48,12 @@ class Blockchain:
                 for block in blockchain:
                     # Recreate Transaction objects so they keep their class behavior.
                     converted_tx = [
-                        Transaction(tx["sender"], tx["recipient"], tx["amount"])
+                        Transaction(
+                            tx["sender"],
+                            tx["recipient"],
+                            tx["signature"],
+                            tx["amount"],
+                        )
                         for tx in block["transactions"]
                     ]
                     updated_blockchain.append(
@@ -70,6 +75,7 @@ class Blockchain:
                         Transaction(
                             tx["sender"],
                             tx["recipient"],
+                            tx["signature"],
                             tx["amount"],
                         ),
                     )
@@ -164,11 +170,11 @@ class Blockchain:
             return None
         return self.__chain[-1]
 
-    def add_transaction(self, recipient, sender, signature, amount=1.0):
+    def add_transaction(self, sender, recipient, signature, amount=1.0):
         """Validate and append a transaction to the pending transaction pool."""
         if self.hosting_node == None:
             return False
-        transaction = Transaction(sender, recipient, amount)
+        transaction = Transaction(sender, recipient, signature, amount)
         if Verification.verify_transaction(transaction, self.get_balance):
             self.__open_transactions.append(transaction)
             self.save_data()
@@ -187,6 +193,7 @@ class Blockchain:
         reward_transaction = Transaction(
             "MINING",
             self.hosting_node,
+            "",
             MINING_REWARD,
         )
 

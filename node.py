@@ -53,8 +53,8 @@ class Node:
                     amount=amount,
                 )
                 if self.blockchain.add_transaction(
-                        recipient,
                         self.wallet.public_key,
+                        recipient,
                         signature,
                         amount=amount,
                 ):
@@ -70,7 +70,7 @@ class Node:
             elif user_choice == '4':
                 if Verification.verify_transactions(
                         self.blockchain.get_open_transactions(),
-                        self.blockchain.get_balance(),
+                        self.blockchain.get_balance,
                 ):
                     print("All transactions are valid.")
                 else:
