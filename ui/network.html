@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PyChain - Network</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%237fae3c' stroke-width='3'%3E%3Crect x='2' y='9' width='18' height='12' rx='6'/%3E%3Crect x='12' y='11' width='18' height='12' rx='6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Lora:wght@400;500&display=swap">
+    <style>
+        :root {
+            --dark: #1e3031;
+            --lime: #aed36f;
+            --mint: #e9f3f1;
+            --soft: #9fb0ae;
+            --grey: #66706f;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 24px 16px;
+            background: #dfead0;
+            color: var(--dark);
+            font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+        }
+        .wrap { max-width: 1180px; margin: 0 auto; }
+        .panel {
+            margin-bottom: 18px;
+            padding: 24px 28px;
+            border-radius: 28px;
+            background: var(--mint);
+        }
+        .panel.dark { background: var(--dark); color: #fff; }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 22px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid #344546;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: "Lora", Georgia, serif;
+            font-size: 22px;
+        }
+        .brand svg {
+            width: 30px;
+            height: 30px;
+            fill: none;
+            stroke: var(--lime);
+            stroke-width: 3;
+        }
+        nav { display: flex; gap: 24px; }
+        nav a { color: var(--soft); text-decoration: none; }
+        nav a:hover, nav a[aria-current] { color: var(--lime); }
+        h1 {
+            margin: 0 0 8px;
+            font-family: "Lora", Georgia, serif;
+            font-size: clamp(30px, 5vw, 42px);
+            font-weight: 400;
+        }
+        .intro p { max-width: 68ch; margin: 0; color: var(--soft); line-height: 1.7; }
+        .eyebrow {
+            margin-bottom: 14px;
+            color: var(--grey);
+            font-size: 13px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+        }
+        h2 { margin: 0 0 18px; font-family: "Lora", Georgia, serif; font-size: 24px; font-weight: 400; }
+        .grid {
+            display: grid;
+            grid-template-columns: 380px minmax(0, 1fr);
+            gap: 18px;
+        }
+        .box {
+            min-width: 0;
+            padding: 18px;
+            border-radius: 18px;
+            background: #fff;
+        }
+        label { display: block; margin-bottom: 8px; color: var(--grey); font-size: 13px; }
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #7d8c8a;
+            border-radius: 999px;
+            font: inherit;
+        }
+        input:focus-visible, button:focus-visible, a:focus-visible {
+            outline: 2px solid var(--lime);
+            outline-offset: 2px;
+        }
+        button {
+            border: 1px solid var(--lime);
+            border-radius: 999px;
+            padding: 10px 18px;
+            background: var(--lime);
+            color: var(--dark);
+            font: inherit;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .45; cursor: default; }
+        .buttons { display: flex; gap: 8px; margin-top: 14px; }
+        .plain { border-color: #9fb0ae; background: transparent; color: var(--dark); }
+        .node-count { margin: 0 0 14px; color: var(--grey); font-size: 13px; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #e3ecea;
+            text-align: left;
+        }
+        th { color: var(--grey); font-size: 13px; font-weight: 500; }
+        td { font-family: ui-monospace, Consolas, monospace; }
+        td:last-child, th:last-child { text-align: right; }
+        .removeBtn {
+            padding: 7px 12px;
+            border-color: #d9534f;
+            background: #fff;
+            color: #b83b37;
+        }
+        .empty { text-align: center; color: var(--grey); }
+        #message {
+            position: fixed;
+            z-index: 10;
+            top: 16px;
+            left: 50%;
+            width: max-content;
+            max-width: 90vw;
+            visibility: hidden;
+            transform: translate(-50%, -160%);
+            border: 1px solid #9fb0ae;
+            border-radius: 999px;
+            padding: 12px 20px;
+            background: #fff;
+            box-shadow: none;
+            transition: transform .3s, visibility .3s;
+        }
+        #message.show { visibility: visible; transform: translate(-50%, 0); }
+        #message.error { border-color: #d9534f; }
+        footer { text-align: center; padding: 4px 0; }
+        .credit { color: var(--dark); font-size: 12px; text-decoration: none; }
+        .credit:hover { text-decoration: underline; }
+        @media (max-width: 800px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 520px) {
+            body { padding: 12px 8px; }
+            .panel { padding: 20px 16px; }
+            header { align-items: flex-start; flex-wrap: wrap; }
+            .grid { grid-template-columns: minmax(0, 1fr); }
+            .buttons { flex-wrap: wrap; }
+            td { overflow-wrap: anywhere; }
+            nav { gap: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div id="message" role="status" aria-live="polite"></div>
+    <main class="wrap">
+        <section class="panel dark">
+            <header>
+                <div class="brand">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <rect x="2" y="9" width="18" height="12" rx="6"></rect>
+                        <rect x="12" y="11" width="18" height="12" rx="6"></rect>
+                    </svg>
+                    PyChain
+                </div>
+                <nav aria-label="Main navigation">
+                    <a href="/">Dashboard</a>
+                    <a href="/network" aria-current="page">Network</a>
+                </nav>
+            </header>
+            <div class="intro">
+                <h1>Manage the network.</h1>
+                <p>Add peer nodes to share this blockchain network. Each peer is stored for the current running node.</p>
+            </div>
+        </section>
+
+        <section class="grid">
+            <div class="panel">
+                <div class="eyebrow">Peer connection</div>
+                <h2>Add a node</h2>
+                <div class="box">
+                    <form id="addNodeForm">
+                        <label for="nodeUrl">Node address</label>
+                        <input id="nodeUrl" name="node" required placeholder="http://127.0.0.1:5001">
+                        <div class="buttons">
+                            <button type="submit" id="addNodeBtn">Add node</button>
+                            <button type="button" id="loadNodesBtn" class="plain">Refresh</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="eyebrow">Connected peers</div>
+                <h2>Network nodes</h2>
+                <p class="node-count" id="nodeCount">Loading nodes...</p>
+                <div class="box scroll">
+                    <table>
+                        <thead>
+                            <tr><th>Node address</th><th>Action</th></tr>
+                        </thead>
+                        <tbody id="nodeRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <a class="credit" href="https://github.com/suraaj-sp" target="_blank" rel="noopener noreferrer">
+                Built by <strong>suraaj-sp</strong>
+            </a>
+        </footer>
+    </main>
+
+    <script>
+        let busy = false;
+        let hideTimer;
+        const $ = (id) => document.getElementById(id);
+
+        function showMessage(text, type = "ok") {
+            const message = $("message");
+            message.textContent = text;
+            message.className = "show " + type;
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => message.classList.remove("show"), 3500);
+        }
+
+        async function api(url, method = "GET", body) {
+            const options = { method };
+            if (body) {
+                options.headers = { "Content-Type": "application/json" };
+                options.body = JSON.stringify(body);
+            }
+            const response = await fetch(url, options);
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) throw new Error(data?.message || `Server error (${response.status}).`);
+            return data;
+        }
+
+        function renderNodes(nodes) {
+            const rows = $("nodeRows");
+            rows.replaceChildren();
+            $("nodeCount").textContent =
+                nodes.length === 1 ? "1 peer node" : `${nodes.length} peer nodes`;
+
+            if (nodes.length === 0) {
+                const tr = rows.insertRow();
+                const cell = tr.insertCell();
+                cell.colSpan = 2;
+                cell.className = "empty";
+                cell.textContent = "No peer nodes configured";
+                return;
+            }
+
+            for (const node of nodes) {
+                const tr = rows.insertRow();
+                const address = tr.insertCell();
+                address.textContent = node;
+                address.title = node;
+
+                const action = tr.insertCell();
+                const remove = document.createElement("button");
+                remove.type = "button";
+                remove.className = "removeBtn";
+                remove.textContent = "Remove";
+                remove.onclick = () => removeNode(node);
+                action.append(remove);
+            }
+        }
+
+        async function refreshNodes() {
+            const data = await api("/nodes");
+            renderNodes(data.all_nodes || []);
+        }
+
+        async function run(action, refresh = true) {
+            if (busy) return;
+            busy = true;
+            $("addNodeBtn").disabled = true;
+            $("loadNodesBtn").disabled = true;
+            try {
+                const message = await action();
+                if (message) showMessage(message, "ok");
+                if (refresh) await refreshNodes();
+            } catch (error) {
+                showMessage(error.message, "error");
+            } finally {
+                busy = false;
+                $("addNodeBtn").disabled = false;
+                $("loadNodesBtn").disabled = false;
+            }
+        }
+
+        $("addNodeForm").onsubmit = (event) => {
+            event.preventDefault();
+            const node = $("nodeUrl").value.trim();
+            run(async () => {
+                const data = await api("/node", "POST", { node });
+                $("addNodeForm").reset();
+                return data.message;
+            });
+        };
+
+        $("loadNodesBtn").onclick = () => run(async () => {
+            await refreshNodes();
+            return "Peer nodes loaded.";
+        }, false);
+
+        async function removeNode(node) {
+            await run(async () => {
+                const data = await api("/node/" + encodeURIComponent(node), "DELETE");
+                return data.message;
+            });
+        }
+
+        refreshNodes().catch(() => {
+            renderNodes([]);
+            showMessage("Could not reach the server.", "error");
+        });
+    </script>
+</body>
+</html>

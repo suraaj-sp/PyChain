@@ -11,10 +11,11 @@ from Crypto.Signature import PKCS1_v1_5
 class Wallet:
     """Hold one DER-encoded RSA key pair and perform signing operations."""
 
-    def __init__(self):
+    def __init__(self, node_id):
         # Keys remain None until they are generated or loaded from disk.
         self.private_key = None
         self.public_key = None
+        self.node_id = node_id
 
     def create_keys(self):
         """Generate a new RSA key pair and store it in this wallet."""
@@ -23,7 +24,7 @@ class Wallet:
     def load_keys(self):
         """Load the two persisted key lines from wallet.txt."""
         try:
-            with open('wallet.txt', 'r') as file:
+            with open('wallet-{}.txt'.format(self.node_id), 'r') as file:
                 keys = file.readlines()
                 public_key = keys[0][:-1]
                 private_key = keys[1]
@@ -38,7 +39,7 @@ class Wallet:
         """Write the current public and private keys to wallet.txt."""
         if self.public_key is not None and self.private_key is not None:
             try:
-                with open('wallet.txt', 'w') as file:
+                with open('wallet-{}.txt'.format(self.node_id), 'w') as file:
                     file.write(self.public_key)
                     file.write('\n')
                     file.write(self.private_key)

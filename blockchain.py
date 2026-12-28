@@ -16,13 +16,14 @@ MINING_REWARD = 10
 class Blockchain:
     """Manage blocks, pending transactions, balances, mining, and persistence."""
 
-    def __init__(self, hosting_node_id):
+    def __init__(self, public_key, node_id):
         # Genesis is the first block; it has no predecessor or prior transactions.
         genesis_block = Block(0, "", [], 100, 0)
         self.chain = [genesis_block]
         self.__open_transactions = []
         self.__peer_nodes = set()
-        self.hosting_node = hosting_node_id
+        self.public_key = public_key
+        self.node_id = node_id
         # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
 
@@ -42,7 +43,7 @@ class Blockchain:
     def load_data(self):
         """Load the chain and pending transactions from blockchain.txt."""
         try:
-            with open("blockchain.txt", mode="r") as file:
+            with open("blockchain-{}.txt".format(self.node_id), mode="r") as file:
                 file_content = file.readlines()
 
                 # The first line is a JSON list containing every saved block.
@@ -92,7 +93,7 @@ class Blockchain:
     def save_data(self):
         """Serialize the chain and pending transactions to blockchain.txt."""
         try:
-            with open("blockchain.txt", mode="w") as file:
+            with open("blockchain-{}.txt".format(self.node_id), mode="w") as file:
                 # Convert blocks and their nested transactions to dictionaries.
                 savable_chain = [
                     block.__dict__
@@ -129,10 +130,10 @@ class Blockchain:
 
     def get_balance(self):
         """Calculate the hosting node's confirmed and pending balance."""
-        if self.hosting_node is None:
+        if self.public_key is None:
             return None
 
-        participant = self.hosting_node
+        participant = self.public_key
 
         # Collect amounts sent by this participant in confirmed blocks.
         tx_sender = [
@@ -182,7 +183,7 @@ class Blockchain:
 
     def add_transaction(self, sender, recipient, signature, amount=1.0):
         """Validate and append a transaction to the pending transaction pool."""
-        if self.hosting_node == None:
+        if self.public_key == None:
             return False
         transaction = Transaction(sender, recipient, signature, amount)
         if not Wallet.verify_transaction(transaction):
@@ -195,7 +196,7 @@ class Blockchain:
 
     def mine_block(self):
         """Mine pending transactions into a new block and award the miner."""
-        if self.hosting_node == None:
+        if self.public_key == None:
             return None
         last_block = self.__chain[-1]
         hashed_block = hash_block(last_block)
@@ -204,7 +205,7 @@ class Blockchain:
         # Mining acts as a special sender, creating the node's reward.
         reward_transaction = Transaction(
             "MINING",
-            self.hosting_node,
+            self.public_key,
             "",
             MINING_REWARD,
         )

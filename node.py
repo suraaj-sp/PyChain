@@ -8,8 +8,7 @@ from wallet import Wallet
 
 app = Flask(__name__)
 # Shared in-memory wallet and chain instances serve all API routes.
-wallet = Wallet()
-blockchain = Blockchain(wallet.public_key)
+
 CORS(app)
 
 
@@ -38,7 +37,7 @@ def load_keys():
     """Load wallet.txt and reconnect the blockchain state."""
     global blockchain
     if wallet.load_keys():
-        blockchain = Blockchain(wallet.public_key)
+        blockchain = Blockchain(wallet.public_key, port)
         response = {
             "public_key": wallet.public_key,
             "private_key": wallet.private_key,
@@ -71,9 +70,15 @@ def get_balance():
 
 
 @app.route("/", methods=["GET"])
-def get_ui():
+def get_node_ui():
     """Serve the browser dashboard file."""
     return send_from_directory("ui", "node.html")
+
+
+@app.route("/network", methods=["GET"])
+def get_network_ui():
+    """Serve the browser dashboard file."""
+    return send_from_directory("ui", "network.html")
 
 
 @app.route("/transaction", methods=["POST"])
@@ -188,7 +193,7 @@ def add_node():
     return jsonify(response), 201
 
 
-@app.route("/node/<node_url>", methods=["DELETE"])
+@app.route("/node/<path:node_url>", methods=["DELETE"])
 def remove_node(node_url):
     if node_url == "" or node_url is None:
         response = {
@@ -203,7 +208,7 @@ def remove_node(node_url):
     return jsonify(response), 200
 
 
-@app.route("/nodes", method=["GET"])
+@app.route("/nodes", methods=["GET"])
 def get_nodes():
     nodes = blockchain.get_peer_nodes()
     response = {
@@ -213,4 +218,12 @@ def get_nodes():
 
 
 if __name__ == "__main__":
-    app.run(host='127.0.0.1', port=5000)
+    from argparse import ArgumentParser
+
+    parser = ArgumentParser()
+    parser.add_argument('-p', '--port', type=int, default=5000)
+    args = parser.parse_args()
+    port = args.port
+    wallet = Wallet(port)
+    blockchain = Blockchain(wallet.public_key, port)
+    app.run(host='127.0.0.1', port=port)

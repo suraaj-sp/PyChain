@@ -202,7 +202,7 @@
   <div class="panel dark" id="top">
     <header>
       <strong><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect x='2' y='9' width='18' height='12' rx='6'/><rect x='12' y='11' width='18' height='12' rx='6'/></svg>PyChain</strong>
-      <nav><a href="#wallet">Wallet</a><a href="#blocks">Blocks</a></nav>
+      <nav><a href="#wallet">Wallet</a><a href="#blocks">Blocks</a><a href="/network">Network</a></nav>
     </header>
     <div class="intro">
       <div>
@@ -336,16 +336,20 @@
       options.body = JSON.stringify(body);
     }
     const response = await fetch(url, options);
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.message || "Request failed.");
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) throw new Error(data?.message || `Server error (${response.status}).`);
     return data;
   }
 
-  // Shorten long keys and hashes so the tables stay readable.
+  // Every RSA key here starts and ends the same way, so take the part that differs.
+  const keyId = (key) => "…" + key.slice(-22, -10);
+
+  // Shorten long keys and names so the tables stay readable.
   function short(text) {
     if (text === publicKey) return "You";
     if (text === "MINING") return "Mining reward";
-    return text.length > 20 ? text.slice(-16) + "…" : text || "-";
+    if (text.startsWith("30819f")) return keyId(text);
+    return text.length > 20 ? text.slice(0, 16) + "…" : text || "-";
   }
 
   // textContent is used so that typed-in text is never treated as HTML.
@@ -489,8 +493,8 @@
   async function useWallet(method) {
     const data = await api("/wallet", method);
     publicKey = data.public_key;
-    // Show only both ends of the long key. Clicking it copies the whole key.
-    $("publicKey").textContent = `${publicKey.slice(0, 14)}…${publicKey.slice(-10)}  ·  Copy`;
+    // Show a short ID for the long key. Clicking it copies the whole key.
+    $("publicKey").textContent = `${keyId(publicKey)}  ·  Copy`;
     $("publicKey").disabled = false;
     return method === "POST" ? "New wallet created and saved." : "Wallet loaded.";
   }

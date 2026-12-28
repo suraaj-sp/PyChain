@@ -179,6 +179,10 @@ The dashboard provides these operations:
 | `GET` | `/transactions` | List open transactions |
 | `GET` | `/chain` | List all serialized chain blocks |
 | `GET` | `/` | Serve the browser UI |
+| `GET` | `/network` | Serve the network management UI |
+| `POST` | `/node` | Add a peer node |
+| `DELETE` | `/node/<node_url>` | Remove a peer node |
+| `GET` | `/nodes` | List all peer nodes |
 
 ## Run the legacy console node
 
