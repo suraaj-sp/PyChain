@@ -2,7 +2,9 @@ import binascii
 from multiprocessing.managers import public_methods
 
 import Crypto.Random
+from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
+from Crypto.Signature import PKCS1_v1_5
 
 
 class Wallet:
@@ -24,7 +26,7 @@ class Wallet:
 
     def load_keys(self):
         try:
-            with open('wallet.txt', 'w') as file:
+            with open('wallet.txt', 'r') as file:
                 keys = file.readlines()
                 public_key = keys[0][:-1]
                 private_key = keys[1]
@@ -50,3 +52,13 @@ class Wallet:
             binascii.hexlify(private_key.exportKey(format="DER")).decode('ascii'),
             binascii.hexlify(public_key.exportKey(format="DER")).decode('ascii'),
         )
+
+    def sign_transaction(self, sender, recipient, amount):
+        signer = PKCS1_v1_5.new(RSA.importkey(binascii.unhexlify(self.private_key)))
+        h = SHA256.new(
+            (str(sender) + str(recipient) + str(amount)).encode(
+                "UTF-8",
+            ),
+        )
+        signature = signer.sign(h)
+        return binascii.hexlify(signature).decode('ascii')

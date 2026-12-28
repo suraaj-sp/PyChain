@@ -34,7 +34,7 @@ class Blockchain:
         self.__chain = val
 
     def get_open_transactions(self):
-        return self.__open_transactions
+        return self.__open_transactions[:]
 
     def load_data(self):
         """Load the chain and pending transactions from blockchain.txt."""
@@ -74,7 +74,7 @@ class Blockchain:
                         ),
                     )
                 self.__open_transactions = updated_transactions
-        except (IOError, IndexError):
+        except (IOError, IndexError, ValueError):
             # A missing or incomplete file leaves the initialized chain in place.
             print("Handled Exception!")
 
@@ -164,7 +164,7 @@ class Blockchain:
             return None
         return self.__chain[-1]
 
-    def add_transaction(self, recipient, sender, amount=1.0):
+    def add_transaction(self, recipient, sender, signature, amount=1.0):
         """Validate and append a transaction to the pending transaction pool."""
         if self.hosting_node == None:
             return False
