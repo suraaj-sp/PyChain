@@ -21,11 +21,12 @@ class Blockchain:
         genesis_block = Block(0, "", [], 100, 0)
         self.chain = [genesis_block]
         self.__open_transactions = []
-
+        self.__peer_nodes = set()
+        self.hosting_node = hosting_node_id
         # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
-        self.hosting_node = hosting_node_id
-        self.__peer_nodes = set()
+
+
 
     @property
     def chain(self):
