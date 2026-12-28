@@ -11,13 +11,20 @@ balances, persistence, and proof-of-work.
 - Mines blocks with a simple proof-of-work algorithm
 - Awards a configurable mining reward
 - Calculates participant balances
+- Creates RSA wallet keys and signs transactions
 - Saves and restores chain data in `blockchain.txt`
 - Verifies block hashes and proofs before continuing
 
 ## Requirements
 
 - Python 3
-- No third-party Python packages
+- The `pycryptodome` package, used for RSA wallet keys and signatures
+
+Install the dependency with:
+
+```bash
+pip install pycryptodome
+```
 
 ## Run the application
 
@@ -27,19 +34,22 @@ From the project directory:
 python node.py
 ```
 
-The node uses `MAX` as its participant ID. Its menu supports:
+The node creates a wallet key pair when it starts. Its menu supports:
 
 ```text
 1. Add a new transaction
 2. Mine a new block
 3. Output all blockchain blocks
 4. Check transaction validity
+5. Create wallet
+6. Load wallet
+7. Save wallet keys
 q. Quit
 ```
 
 ## How it works
 
-1. `Node` starts the interactive menu and creates a `Blockchain`.
+1. `Node` creates a `Wallet`, generates RSA keys, and starts the interactive menu.
 2. `Blockchain.add_transaction()` creates a `Transaction` and checks whether the
    sender has enough funds.
 3. `Blockchain.mine_block()` performs proof-of-work, creates a block, and adds
@@ -60,7 +70,9 @@ q. Quit
 | `utility/hash_util.py` | SHA-256 hashing helpers |
 | `utility/verification.py` | Proof-of-work and chain validation |
 | `utility/printable.py` | Shared console representation |
+| `wallet.py` | RSA key generation, wallet persistence, and transaction signing |
 | `blockchain.txt` | Serialized chain and pending transactions |
+| `wallet.txt` | Saved public and private wallet keys |
 
 ## Storage format
 
@@ -70,3 +82,6 @@ q. Quit
 2. A JSON array of pending transactions
 
 Deleting this file resets the application to a new chain with its genesis block.
+
+Use menu options 5-7 to create, load, or save wallet keys. Keep `wallet.txt`
+private because it contains the wallet's private key.

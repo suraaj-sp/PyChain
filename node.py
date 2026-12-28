@@ -6,7 +6,7 @@ from wallet import Wallet
 
 
 class Node:
-    """Provide the console interface and hosting participant."""
+    """Run the interactive console and coordinate the wallet and blockchain."""
 
     def __init__(self):
         self.wallet = Wallet()
@@ -14,24 +14,24 @@ class Node:
         self.blockchain = Blockchain(self.wallet.public_key)
 
     def get_transaction_value(self):
-        # Convert the user's input from text to a floating-point number.
+        """Prompt for a recipient and parse the transfer amount."""
         tx_recipient = input("Enter the recipient of the transaction: ")
         tx_amount = float(input("Your transaction amount please: "))
         return tx_recipient, tx_amount
 
     def get_user_choice(self):
-        user_input = input("Your choice: ")
-        return user_input
+        """Read and return the selected menu option."""
+        return input("Your choice: ")
 
     def print_blockchain_elements(self, blockchain):
-        # Output the blockchain list to console.
-        for block in self.blockchain.chain:
+        """Print every block, followed by a separator."""
+        for block in blockchain:
             print("Outputting block...")
             print(block)
-        else:
-            print("$" * 50 * len(self.blockchain.chain))
+        print("$" * 50 * len(blockchain))
 
     def listen_for_input(self):
+        """Display the menu and process commands until the node is closed."""
         waiting_for_input = True
         while waiting_for_input:
             print("Please choose:")

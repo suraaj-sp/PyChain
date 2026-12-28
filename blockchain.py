@@ -3,6 +3,7 @@
 import json
 from functools import reduce
 
+import wallet
 from block import Block
 from transactions import Transaction
 from utility.hash_util import hash_block
@@ -207,6 +208,9 @@ class Blockchain:
             copied_transactions,
             proof,
         )
+        for tx in block.transactions:
+            if not wallet.Wallet.verify_transaction(tx):
+                return False
         self.__chain.append(block)
         self.__open_transactions = []
         self.save_data()
