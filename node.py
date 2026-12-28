@@ -1,6 +1,6 @@
 """Flask HTTP server and browser entry point for the blockchain."""
 
-from flask import Flask, jsonify, request,send_from_directory
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 from blockchain import Blockchain
@@ -73,7 +73,7 @@ def get_balance():
 @app.route("/", methods=["GET"])
 def get_ui():
     """Serve the browser dashboard file."""
-    return send_from_directory("ui","node.html")
+    return send_from_directory("ui", "node.html")
 
 
 @app.route("/transaction", methods=["POST"])
@@ -164,6 +164,28 @@ def get_chain():
         dict_block['transactions'] = [tx.__dict__ for tx in dict_block['transactions']]
     return jsonify(dict_chain), 200
 
+
+@app.route("/node", methods=["POST"])
+def add_node():
+    global blockchain
+    values = request.get_json()
+    if not values:
+        response = {
+            "message": "no data attached.",
+        }
+        return jsonify(response), 400
+    if 'node' not in values:
+        response = {
+            "message": "no node data found.",
+        }
+        return jsonify(response), 400
+    node = values.get('node')
+    blockchain.add_peer_nodes(node)
+    response = {
+        "message": "Node added successfully",
+        "all_nodes": blockchain.get_peer_nodes(),
+    }
+    return jsonify(response), 201
 
 if __name__ == "__main__":
     app.run(host='127.0.0.1', port=5000)
