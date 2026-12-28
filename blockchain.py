@@ -166,8 +166,9 @@ class Blockchain:
 
     def add_transaction(self, recipient, sender, amount=1.0):
         """Validate and append a transaction to the pending transaction pool."""
+        if self.hosting_node == None:
+            return False
         transaction = Transaction(sender, recipient, amount)
-
         if Verification.verify_transaction(transaction, self.get_balance):
             self.__open_transactions.append(transaction)
             self.save_data()
@@ -176,6 +177,8 @@ class Blockchain:
 
     def mine_block(self):
         """Mine pending transactions into a new block and award the miner."""
+        if self.hosting_node == None:
+            return False
         last_block = self.__chain[-1]
         hashed_block = hash_block(last_block)
         proof = self.proof_of_work()
