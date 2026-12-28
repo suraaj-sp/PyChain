@@ -118,23 +118,46 @@ The browser dashboard uses plain HTML, CSS, and JavaScript plus the
 - Flask-Cors
 - PyCryptodome
 
-Install the Python dependencies in a virtual environment:
+## Run the web application
+
+Choose either setup below. Both install the dependencies needed by the Flask
+web application.
+
+### With Conda
+
+```bash
+conda create -n pychain python=3.11 pip
+conda activate pychain
+python -m pip install Flask Flask-Cors pycryptodome
+```
+
+### Without Conda
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-python -m pip install flask flask-cors pycryptodome
 ```
 
-## Run the web application
+Activate the virtual environment, then install the dependencies:
 
-From the project root:
+```bash
+source .venv/bin/activate
+```
+
+On Windows, use `.venv\Scripts\activate` instead.
+
+```bash
+python -m pip install Flask Flask-Cors pycryptodome
+```
+
+### Start the server
+
+Run this from the project root so the app can find its data files:
 
 ```bash
 python node.py
 ```
 
-Open `http://127.0.0.1:5000/`.
+Open `http://127.0.0.1:5000/` and click **Create wallet** to get started.
 
 The dashboard provides these operations:
 
