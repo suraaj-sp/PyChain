@@ -1,3 +1,5 @@
+"""Flask HTTP server and browser entry point for the blockchain."""
+
 from flask import Flask, jsonify, request,send_from_directory
 from flask_cors import CORS
 
@@ -5,6 +7,7 @@ from blockchain import Blockchain
 from wallet import Wallet
 
 app = Flask(__name__)
+# Shared in-memory wallet and chain instances serve all API routes.
 wallet = Wallet()
 blockchain = Blockchain(wallet.public_key)
 CORS(app)
@@ -12,6 +15,7 @@ CORS(app)
 
 @app.route("/wallet", methods=["POST"])
 def create_keys():
+    """Create a wallet and reconnect the blockchain to its public key."""
     global blockchain
     wallet.create_keys()
     if wallet.save_keys():
@@ -31,6 +35,7 @@ def create_keys():
 
 @app.route('/wallet', methods=["GET"])
 def load_keys():
+    """Load wallet.txt and reconnect the blockchain state."""
     global blockchain
     if wallet.load_keys():
         blockchain = Blockchain(wallet.public_key)
@@ -49,6 +54,7 @@ def load_keys():
 
 @app.route("/balance", methods=["GET"])
 def get_balance():
+    """Return the node wallet's calculated balance."""
     balance = blockchain.get_balance()
     if balance is not None:
         response = {
@@ -66,11 +72,13 @@ def get_balance():
 
 @app.route("/", methods=["GET"])
 def get_ui():
+    """Serve the browser dashboard file."""
     return send_from_directory("ui","node.html")
 
 
 @app.route("/transaction", methods=["POST"])
 def add_transaction():
+    """Validate request fields, sign, and queue a new transaction."""
     if wallet.public_key is None:
         response = {
             "message": "no wallet set up.",
@@ -119,6 +127,7 @@ def add_transaction():
 
 @app.route("/mine", methods=["GET", "POST"])
 def mine():
+    """Mine the open transaction pool into the next block."""
     global blockchain
     block = blockchain.mine_block()
     if block is not None:
@@ -140,6 +149,7 @@ def mine():
 
 @app.route("/transactions", methods=["GET"])
 def get_open_transactions():
+    """Return all transactions waiting for a mined block."""
     transactions = blockchain.get_open_transactions()
     dict_transactions = [tx.__dict__ for tx in transactions]
     return jsonify(dict_transactions), 200
@@ -147,6 +157,7 @@ def get_open_transactions():
 
 @app.route("/chain", methods=["GET"])
 def get_chain():
+    """Return a JSON snapshot of the complete chain."""
     chain_snapshot = blockchain.chain
     dict_chain = [block.__dict__.copy() for block in chain_snapshot]
     for dict_block in dict_chain:

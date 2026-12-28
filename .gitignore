@@ -1,0 +1,22 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Editor and IDE state
+.idea/
+.vscode/
+
+# Local runtime and backup files
+blockchain.txt
+wallet.txt
+*.bak
+
+# Logs and operating-system metadata
+*.log
+.DS_Store

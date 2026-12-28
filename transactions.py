@@ -1,3 +1,5 @@
+"""Transaction data model and stable ordered-hash representation."""
+
 from typing import OrderedDict
 
 from utility.printable import Printable

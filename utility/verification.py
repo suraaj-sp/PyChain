@@ -1,8 +1,12 @@
+"""Chain, proof-of-work, and transaction verification helpers."""
+
 from utility.hash_util import hash_block, hash_string_256
 from wallet import Wallet
 
 
 class Verification:
+    """Provide the project-wide validation checks."""
+
     @staticmethod
     def valid_proof(transactions, last_hash, proof):
         # Build the proof-of-work candidate from pending transactions,

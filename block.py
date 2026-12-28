@@ -1,3 +1,5 @@
+"""Block data model for linked blockchain records."""
+
 import time
 from utility.printable import Printable
 

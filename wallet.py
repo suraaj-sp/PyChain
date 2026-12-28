@@ -1,3 +1,5 @@
+"""RSA wallet operations used to create, persist, and sign identities."""
+
 import binascii
 
 import Crypto.Random
@@ -7,14 +9,19 @@ from Crypto.Signature import PKCS1_v1_5
 
 
 class Wallet:
+    """Hold one DER-encoded RSA key pair and perform signing operations."""
+
     def __init__(self):
+        # Keys remain None until they are generated or loaded from disk.
         self.private_key = None
         self.public_key = None
 
     def create_keys(self):
+        """Generate a new RSA key pair and store it in this wallet."""
         self.private_key, self.public_key = self.generate_keys()
 
     def load_keys(self):
+        """Load the two persisted key lines from wallet.txt."""
         try:
             with open('wallet.txt', 'r') as file:
                 keys = file.readlines()
@@ -28,6 +35,7 @@ class Wallet:
             return False
 
     def save_keys(self):
+        """Write the current public and private keys to wallet.txt."""
         if self.public_key is not None and self.private_key is not None:
             try:
                 with open('wallet.txt', 'w') as file:
@@ -40,6 +48,7 @@ class Wallet:
         return False
 
     def generate_keys(self):
+        """Generate a 1024-bit RSA pair and return hexadecimal DER keys."""
         private_key = RSA.generate(1024, Crypto.Random.new().read)
         public_key = private_key.publickey()
         return (
@@ -48,6 +57,7 @@ class Wallet:
         )
 
     def sign_transaction(self, sender, recipient, amount):
+        """Sign the transaction payload with the wallet private key."""
         signer = PKCS1_v1_5.new(RSA.importKey(binascii.unhexlify(self.private_key)))
         h = SHA256.new(
             (str(sender) + str(recipient) + str(amount)).encode(
@@ -59,6 +69,7 @@ class Wallet:
 
     @staticmethod
     def verify_transaction(transaction):
+        """Verify the signature using the transaction sender public key."""
         public_key = RSA.importKey(binascii.unhexlify(transaction.sender))
         verifier = PKCS1_v1_5.new(public_key)
         h = SHA256.new(

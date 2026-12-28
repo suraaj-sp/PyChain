@@ -1,87 +1,178 @@
-# Python Blockchain
+# PyChain: Practical Python Blockchain
 
-A small, educational blockchain implementation written in Python. It runs as an
-interactive command-line application and demonstrates blocks, transactions,
-balances, persistence, and proof-of-work.
+PyChain is a small, applied Python blockchain project built to make core
+blockchain ideas concrete through working code. It is a hands-on learning
+application, not an AI-powered system: no artificial intelligence or model API
+is used. The project uses ordinary Python, HTTP APIs, RSA signatures, hashing,
+and a browser interface to demonstrate how a blockchain can operate.
 
-## Features
+## What the project demonstrates
 
-- Creates a genesis block when no saved chain exists
-- Adds and validates pending transactions
-- Mines blocks with a simple proof-of-work algorithm
-- Awards a configurable mining reward
-- Calculates participant balances
-- Creates RSA wallet keys and signs transactions
-- Saves and restores chain data in `blockchain.txt`
-- Verifies block hashes and proofs before continuing
+- A timestamped chain of linked blocks
+- A genesis block created on first startup
+- Pending transactions and confirmed block transactions
+- A simple proof-of-work mining algorithm
+- SHA-256 hashes for blocks and proof candidates
+- SHA-256 plus RSA signatures for transaction authorization
+- Wallet creation, loading, and saving
+- Account balances calculated from confirmed and pending transfers
+- Mining rewards for the wallet that mines a block
+- JSON persistence for chain and open transaction state
+- Chain integrity checks for previous-block hashes and proofs
+- A Flask JSON API and a responsive browser dashboard
+- A legacy interactive command-line node
+
+## Core ideas
+
+### Blocks
+
+Each `Block` contains an index, previous block hash, timestamp, proof, and a
+list of transactions. The first block is the genesis block. A real block is
+linked to the previous block because its `previous_hash` field stores that
+block's deterministic SHA-256 hash.
+
+### Transactions
+
+A `Transaction` records a sender, recipient, amount, and RSA signature.
+Pending transactions wait in the open-transaction pool until mining places
+them into a block. A mining reward is represented as a special transaction
+with sender `MINING`.
+
+### Wallet and signatures
+
+The wallet uses a 1024-bit RSA key pair. The public key identifies the wallet;
+the private key signs transfers. `PyCryptodome` creates the keys and verifies
+signatures with PKCS#1 v1.5 over a SHA-256 digest of the sender, recipient,
+and amount.
+
+Keys are encoded as hexadecimal DER text. The public key and private key are
+stored in `wallet.txt`. The private key should remain private and should not
+be committed to source control.
+
+### Proof of work
+
+Mining combines the open transactions, previous block hash, and an increasing
+integer proof. When the SHA-256 proof candidate begins with `00`, the proof
+is considered valid. Mining is intentionally small and educational; the two-
+hex-character difficulty is not suitable for a production network.
+
+### Balance calculation
+
+Balances are reconstructed from the transaction history:
+
+- Confirmed incoming amounts increase the balance.
+- Confirmed outgoing amounts decrease it.
+- Pending outgoing amounts are also subtracted.
+- `MINING` reward transactions increase the miner's balance.
+
+### Persistence
+
+`blockchain.txt` stores two JSON lines:
+
+1. A serialized array of blocks and confirmed transactions.
+2. A serialized array of open transactions waiting to be mined.
+
+If the file is missing or invalid, the application starts with a genesis block
+and an empty open-transaction pool.
+
+## Python and third-party libraries
+
+The project uses both standard-library modules and third-party packages:
+
+| Library or module | Purpose |
+| --- | --- |
+| `hashlib` | Computes SHA-256 hashes |
+| `json` | Serializes and restores blockchain data |
+| `time` | Creates block timestamps |
+| `functools.reduce` | Sums incoming and outgoing transaction amounts |
+| `binascii` | Encodes and decodes DER keys and signatures in hexadecimal |
+| `Flask` | Provides the HTTP API and serves the browser interface |
+| `Flask-Cors` | Enables cross-origin requests |
+| `PyCryptodome` | Generates RSA keys and performs SHA-256 digital signatures |
+
+The browser dashboard uses plain HTML, CSS, and JavaScript plus the
+`fetch` API. It does not require a frontend framework.
+
+## Project structure
+
+| File | Role |
+| --- | --- |
+| `node.py` | Current Flask web server and JSON REST API |
+| `OLD_node.py` | Legacy interactive command-line node |
+| `blockchain.py` | Chain state, mining, balances, loading, and saving |
+| `block.py` | Block data model |
+| `transactions.py` | Transaction data model |
+| `wallet.py` | RSA key generation, persistence, signing, and verification |
+| `utility/hash_util.py` | SHA-256 helpers and block serialization for hashing |
+| `utility/verification.py` | Proof-of-work and chain/transaction validation |
+| `utility/printable.py` | Shared readable representation base class |
+| `utility/__init__.py` | Utility package export |
+| `ui/node.html` | Browser wallet, transaction, mining, and block explorer UI |
+| `blockchain.txt` | Serialized chain and pending transactions |
+| `wallet.txt` | Persisted public and private wallet keys |
 
 ## Requirements
 
 - Python 3
-- The `pycryptodome` package, used for RSA wallet keys and signatures
+- Flask
+- Flask-Cors
+- PyCryptodome
 
-Install the dependency with:
+Install the Python dependencies in a virtual environment:
 
 ```bash
-pip install pycryptodome
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install flask flask-cors pycryptodome
 ```
 
-## Run the application
+## Run the web application
 
-From the project directory:
+From the project root:
+
+```bash
+python node.py
+```
+
+Open `http://127.0.0.1:5000/`.
+
+The dashboard provides these operations:
+
+1. Create or load a wallet.
+2. Send a signed transaction to a recipient.
+3. Review pending transactions.
+4. Mine the pending pool into a block.
+5. Inspect chain blocks and transaction flow.
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/wallet` | Generate and save a new RSA wallet |
+| `GET` | `/wallet` | Load the saved wallet |
+| `GET` | `/balance` | Get the current wallet balance |
+| `POST` | `/transaction` | Create and validate a signed transaction |
+| `GET` or `POST` | `/mine` | Mine pending transactions into a block |
+| `GET` | `/transactions` | List open transactions |
+| `GET` | `/chain` | List all serialized chain blocks |
+| `GET` | `/` | Serve the browser UI |
+
+## Run the legacy console node
+
+The original command-line interface is still available:
 
 ```bash
 python OLD_node.py
 ```
 
-The node creates a wallet key pair when it starts. Its menu supports:
+Its menu creates, loads, and saves wallets, submits transactions, mines blocks,
+prints chain data, and verifies pending and confirmed state.
 
-```text
-1. Add a new transaction
-2. Mine a new block
-3. Output all blockchain blocks
-4. Check transaction validity
-5. Create wallet
-6. Load wallet
-7. Save wallet keys
-q. Quit
-```
+## Educational scope
 
-## How it works
-
-1. `Node` creates a `Wallet`, generates RSA keys, and starts the interactive menu.
-2. `Blockchain.add_transaction()` creates a `Transaction` and checks whether the
-   sender has enough funds.
-3. `Blockchain.mine_block()` performs proof-of-work, creates a block, and adds
-   the mining reward.
-4. `Blockchain.save_data()` writes the chain and open transactions to
-   `blockchain.txt`.
-5. `Verification.verify_chain()` confirms that each block points to the
-   previous block's hash and contains a valid proof.
-
-## Project files
-
-| File | Purpose |
-| --- | --- |
-| `OLD_node.py` | Interactive command-line interface |
-| `blockchain.py` | Chain state, mining, balances, and persistence |
-| `block.py` | Block data model |
-| `transactions.py` | Transaction data model |
-| `utility/hash_util.py` | SHA-256 hashing helpers |
-| `utility/verification.py` | Proof-of-work and chain validation |
-| `utility/printable.py` | Shared console representation |
-| `wallet.py` | RSA key generation, wallet persistence, and transaction signing |
-| `blockchain.txt` | Serialized chain and pending transactions |
-| `wallet.txt` | Saved public and private wallet keys |
-
-## Storage format
-
-`blockchain.txt` contains two lines:
-
-1. A JSON array of serialized blocks
-2. A JSON array of pending transactions
-
-Deleting this file resets the application to a new chain with its genesis block.
-
-Use menu options 5-7 to create, load, or save wallet keys. Keep `wallet.txt`
-private because it contains the wallet's private key.
+This is a practical Python learning project. It demonstrates applied concepts
+including object-oriented modeling, RSA cryptography, hashing, proof-of-work,
+JSON persistence, HTTP routes, and browser-to-server communication. It does not
+implement a production distributed consensus network or a secure peer-to-peer
+protocol. It is not based on AI-generated logic and can be studied directly as
+ordinary Python code.
