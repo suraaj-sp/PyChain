@@ -19,12 +19,13 @@ class Blockchain:
     def __init__(self, hosting_node_id):
         # Genesis is the first block; it has no predecessor or prior transactions.
         genesis_block = Block(0, "", [], 100, 0)
-        self.__chain = [genesis_block]
+        self.chain = [genesis_block]
         self.__open_transactions = []
 
         # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
         self.hosting_node = hosting_node_id
+        self.__peer_nodes = set()
 
     @property
     def chain(self):
@@ -69,7 +70,7 @@ class Blockchain:
                 self.chain = updated_blockchain
 
                 # The second line is a JSON list of transactions awaiting mining.
-                open_transactions = json.loads(file_content[1])
+                open_transactions = json.loads(file_content[1][:-1])
                 updated_transactions = []
                 for tx in open_transactions:
                     updated_transactions.append(
@@ -81,6 +82,8 @@ class Blockchain:
                         ),
                     )
                 self.__open_transactions = updated_transactions
+                peer_nodes = json.loads(file_content[2])
+                self.__peer_nodes = set(peer_nodes)
         except (IOError, IndexError, ValueError):
             # A missing or incomplete file leaves the initialized chain in place.
             print("Handled Exception!")
@@ -107,6 +110,8 @@ class Blockchain:
                 file.write("\n")
                 savable_tx = [tx.__dict__ for tx in self.__open_transactions]
                 file.write(json.dumps(savable_tx))
+                file.write('\n')
+                file.write(json.dumps(list(self.__peer_nodes)))
         except IOError:
             print("Saving failed!")
 
@@ -221,3 +226,11 @@ class Blockchain:
         self.__open_transactions = []
         self.save_data()
         return block
+
+    def add_peer_nodes(self, node):
+        self.__peer_nodes.add(node)
+        self.save_data()
+
+    def remove_peer_node(self,node):
+        self.__peer_nodes.discard(node)
+        self.save_data()
