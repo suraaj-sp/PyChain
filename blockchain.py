@@ -123,6 +123,9 @@ class Blockchain:
 
     def get_balance(self):
         """Calculate the hosting node's confirmed and pending balance."""
+        if self.hosting_node is None:
+            return None
+
         participant = self.hosting_node
 
         # Collect amounts sent by this participant in confirmed blocks.

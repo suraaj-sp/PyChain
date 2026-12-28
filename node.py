@@ -15,12 +15,12 @@ def create_keys():
     global blockchain
     wallet.create_keys()
     if wallet.save_keys():
+        blockchain = Blockchain(wallet.public_key)
         response = {
             "public_key": wallet.public_key,
             "private_key": wallet.private_key,
+            "funds": blockchain.get_balance(),
         }
-
-        blockchain = Blockchain(wallet.public_key)
         return jsonify(response), 201
     else:
         response = {
@@ -33,16 +33,33 @@ def create_keys():
 def load_keys():
     global blockchain
     if wallet.load_keys():
+        blockchain = Blockchain(wallet.public_key)
         response = {
             "public_key": wallet.public_key,
             "private_key": wallet.private_key,
+            "funds": blockchain.get_balance()
         }
-
-        blockchain = Blockchain(wallet.public_key)
         return jsonify(response), 201
     else:
         response = {
             "message": "Loading keys failed.",
+        }
+        return jsonify(response), 500
+
+
+@app.route("/balance", methods=["GET"])
+def get_balance():
+    balance = blockchain.get_balance()
+    if balance is not None:
+        response = {
+            "message": "fetched balance successfully",
+            "funds": balance,
+        }
+        return jsonify(response), 201
+    else:
+        response = {
+            "message": "Loading balance failed.",
+            "wallet_set_up": wallet.public_key is not None,
         }
         return jsonify(response), 500
 
@@ -62,6 +79,7 @@ def mine():
         response = {
             "message": "Block added successfully.",
             "block": dict_block,
+            "funds": blockchain.get_balance(),
         }
         return jsonify(response), 201
     else:
