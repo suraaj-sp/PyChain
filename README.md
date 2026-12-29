@@ -191,6 +191,20 @@ python node.py -p 5001
 The server listens on `127.0.0.1` only. It has no authentication and returns
 the private key from `/wallet`, so do not expose it to the public internet.
 
+## Screenshots
+
+### Wallet dashboard
+
+![Wallet dashboard](<Screenshot From 2026-12-29 23-03-59.png>)
+
+### Mining and transactions
+
+![Mining and transactions](<Screenshot From 2026-12-29 23-04-04.png>)
+
+### Network operations
+
+![Network operations](<Screenshot From 2026-12-29 23-04-09.png>)
+
 ## API endpoints
 
 | Method | Endpoint | Purpose |

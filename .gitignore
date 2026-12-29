@@ -20,3 +20,11 @@ wallet.txt
 # Logs and operating-system metadata
 *.log
 .DS_Store
+
+# Documentation
+*.pdf
+
+# Screenshots
+Screenshot From 2026-12-29 23-03-59.png
+Screenshot From 2026-12-29 23-04-04.png
+Screenshot From 2026-12-29 23-04-09.png
