@@ -1,15 +1,14 @@
 """Flask HTTP server and browser entry point for the blockchain."""
 
 from flask import Flask, jsonify, request, send_from_directory
-from flask_cors import CORS
 
 from blockchain import Blockchain
 from wallet import Wallet
 
 app = Flask(__name__)
-# Shared in-memory wallet and chain instances serve all API routes.
 
-CORS(app)
+
+# Shared in-memory wallet and chain instances serve all API routes.
 
 
 @app.route("/wallet", methods=["POST"])
@@ -18,7 +17,7 @@ def create_keys():
     global blockchain
     wallet.create_keys()
     if wallet.save_keys():
-        blockchain = Blockchain(wallet.public_key)
+        blockchain = Blockchain(wallet.public_key, port)
         response = {
             "public_key": wallet.public_key,
             "private_key": wallet.private_key,
@@ -81,7 +80,7 @@ def get_network_ui():
     return send_from_directory("ui", "network.html")
 
 
-@app.route("/broadcast-transaction")
+@app.route("/broadcast-transaction", methods=["POST"])
 def broadcast_transaction():
     values = request.get_json()
     if not values:
@@ -91,20 +90,40 @@ def broadcast_transaction():
     if not all(key in values for key in required):
         response = {"message": "some data is missing."}
         return jsonify(response), 400
-    sucess = blockchain.add_transaction(
-        values["recipient"],
-        values["sender"],
-        values["amount"],
-        values["signature"],
-    )
-    if sucess:
-        response = {
+    try:
+        success = blockchain.add_transaction(
+            values["sender"],
+            values["recipient"],
+            values["signature"],
+            values["amount"],
+            is_receiving=True,
+        )
+    except (ValueError, TypeError):
+        success = False
+    if success:
+        return jsonify({"message": "Transaction received."}), 201
+    return jsonify({"message": "Transaction rejected."}), 400
 
-        }
+
+@app.route("/broadcast-block", methods=["POST"])
+def broadcast_block():
+    values = request.get_json()
+    if not values:
+        response = {"message": "No data found."}
+        return jsonify(response), 400
+    if 'block' not in values:
+        response = {"message": "some data is missing."}
+        return jsonify(response), 400
+    block = values['block']
+    if block['index'] == blockchain.chain[-1].index + 1:
+        blockchain.add_block(block)
+    elif block['index'] > blockchain.chain[-1].index:
+        pass
     else:
         response = {
-
+            "message": "blockchain seems to be shorter, block not added",
         }
+        return jsonify(response), 409
 
 
 @app.route("/transaction", methods=["POST"])
@@ -129,31 +148,32 @@ def add_transaction():
         return jsonify(response), 400
     recipient = values["recipient"]
     amount = values["amount"]
+    if type(amount) not in (int, float) or not 0 < amount < float("inf"):
+        return jsonify({"message": "Amount must be a positive number."}), 400
     signature = wallet.sign_transaction(wallet.public_key, recipient, amount)
     success = blockchain.add_transaction(
         wallet.public_key,
         recipient,
         signature,
         amount,
-        is_receiving=True,
     )
     if success:
         response = {
             "message": "Successfully added transaction.",
             "transaction": {
-                "sender": values["sender"],
-                "recipient": values["recipient"],
-                "amount": values["amount"],
-                "signature": values["signature"],
+                "sender": wallet.public_key,
+                "recipient": recipient,
 
+                "signature": signature,
+                "amount": amount,
             },
         }
         return jsonify(response), 201
     else:
         response = {
-            "message": "creating a transaction failed.",
+            "message": "Transaction failed. Check your balance.",
         }
-        return jsonify(response), 500
+        return jsonify(response), 400
 
 
 @app.route("/mine", methods=["GET", "POST"])
@@ -212,7 +232,8 @@ def add_node():
             "message": "no node data found.",
         }
         return jsonify(response), 400
-    node = values.get('node')
+    # Peers are stored as host:port, without the scheme or trailing slash.
+    node = str(values.get('node')).strip().split('://')[-1].strip('/')
     blockchain.add_peer_nodes(node)
     response = {
         "message": "Node added successfully",

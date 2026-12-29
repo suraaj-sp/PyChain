@@ -9,9 +9,9 @@ class Node:
     """Run the interactive console and coordinate the wallet and blockchain."""
 
     def __init__(self):
-        self.wallet = Wallet()
+        self.wallet = Wallet("cli")
         self.wallet.create_keys()
-        self.blockchain = Blockchain(self.wallet.public_key)
+        self.blockchain = Blockchain(self.wallet.public_key, "cli")
 
     def get_transaction_value(self):
         """Prompt for a recipient and parse the transfer amount."""
@@ -77,10 +77,10 @@ class Node:
                     print("There are invalid transactions.")
             elif user_choice == '5':
                 self.wallet.create_keys()
-                self.blockchain = Blockchain(self.wallet.public_key)
+                self.blockchain = Blockchain(self.wallet.public_key, "cli")
             elif user_choice == '6':
                 self.wallet.load_keys()
-                self.blockchain = Blockchain(self.wallet.public_key)
+                self.blockchain = Blockchain(self.wallet.public_key, "cli")
             elif user_choice == '7':
                 self.wallet.save_keys()
             elif user_choice == 'q':

@@ -87,7 +87,6 @@ The project uses both standard-library modules and third-party packages:
 | `functools.reduce` | Sums incoming and outgoing transaction amounts |
 | `binascii` | Encodes and decodes DER keys and signatures in hexadecimal |
 | `Flask` | Provides the HTTP API and serves the browser interface |
-| `Flask-Cors` | Enables cross-origin requests |
 | `PyCryptodome` | Generates RSA keys and performs SHA-256 digital signatures |
 
 The browser dashboard uses plain HTML, CSS, and JavaScript plus the
@@ -115,7 +114,7 @@ The browser dashboard uses plain HTML, CSS, and JavaScript plus the
 
 - Python 3
 - Flask
-- Flask-Cors
+- requests
 - PyCryptodome
 
 ## Run the web application
@@ -128,7 +127,7 @@ web application.
 ```bash
 conda create -n pychain python=3.11 pip
 conda activate pychain
-python -m pip install Flask Flask-Cors pycryptodome
+python -m pip install Flask requests pycryptodome
 ```
 
 ### Without Conda
@@ -146,7 +145,7 @@ source .venv/bin/activate
 On Windows, use `.venv\Scripts\activate` instead.
 
 ```bash
-python -m pip install Flask Flask-Cors pycryptodome
+python -m pip install Flask requests pycryptodome
 ```
 
 ### Start the server
