@@ -3,6 +3,8 @@
 import json
 from functools import reduce
 
+import requests.exceptions
+
 from block import Block
 from transactions import Transaction
 from utility.hash_util import hash_block
@@ -26,8 +28,6 @@ class Blockchain:
         self.node_id = node_id
         # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
-
-
 
     @property
     def chain(self):
@@ -191,6 +191,23 @@ class Blockchain:
         if Verification.verify_transaction(transaction, self.get_balance):
             self.__open_transactions.append(transaction)
             self.save_data()
+            for node in self.__peer_nodes:
+                url = 'http://{}/broadcast-transaction'.format(node)
+                try:
+                    response = equests.post(
+                        url,
+                        json={
+                            "sender": sender,
+                            "recipient": recipient,
+                            "amount": amount,
+                            "signature": signature,
+                        },
+                    )
+                    if response.status_code == 400 or response.status_code == 500:
+                        print("transaction declined, needs resolving")
+                        return False
+                except requests.exceptions.ConnectionError:
+                    continue
             return True
         return False
 
@@ -233,7 +250,7 @@ class Blockchain:
         self.__peer_nodes.add(node)
         self.save_data()
 
-    def remove_peer_node(self,node):
+    def remove_peer_node(self, node):
         self.__peer_nodes.discard(node)
         self.save_data()
 

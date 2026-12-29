@@ -236,7 +236,7 @@
       </div>
     </div>
     <p class="keylabel">Your public key</p>
-    <button type="button" class="key" id="publicKey" disabled>No wallet loaded</button>
+    <button type="button" class="key" id="publicKey" title="Click to copy" disabled>No wallet loaded</button>
     <div class="buttons">
       <button id="loadBtn">Load wallet</button>
       <button id="createBtn" class="plain">Create wallet</button>
@@ -500,7 +500,7 @@
   }
 
   $("createBtn").onclick = () => {
-    if (confirm("This replaces the keys saved in wallet.txt. Continue?")) run(() => useWallet("POST"));
+    if (confirm("This replaces this node's saved wallet keys. Continue?")) run(() => useWallet("POST"));
   };
   $("publicKey").onclick = async () => {
     try {
