@@ -253,14 +253,31 @@ class Blockchain:
         self.__chain.append(block)
         self.__open_transactions = []
         self.save_data()
+        for node in self.__peer_nodes:
+            url = 'http://{}/broadcast-block'.format(node)
+            converted_block = block.__dict__.copy()
+            converted_block["transactions"] = [tx.__dict__ for tx in
+                converted_block["transactions"]]
+            try:
+                response = requests.post(
+                    url,
+                    json={
+                        "block": converted_block,
+                    },
+                    timeout=3,
+                )
+                if not response.ok:
+                    print("block {} declined the transaction".format(node))
+            except requests.exceptions.RequestException:
+                continue
         return block
 
     def add_block(self, block):
         transactions = [
             Transaction(tx["sender"], tx["recipient"], tx["signature"], tx["amount"])
-            for tx in block["transaction"]]
+            for tx in block["transactions"]]
         proof_is_valid = Verification.valid_proof(
-            transactions,
+            transactions[:-1],
             block["previous_hash"],
             block["proof"],
         )
