@@ -128,13 +128,14 @@ class Blockchain:
             proof += 1
         return proof
 
-    def get_balance(self):
+    def get_balance(self, sender=None):
         """Calculate the hosting node's confirmed and pending balance."""
-        if self.public_key is None:
-            return None
-
-        participant = self.public_key
-
+        if sender is None:
+            if self.public_key is None:
+                return None
+            participant = self.public_key
+        else:
+            participant = sender
         # Collect amounts sent by this participant in confirmed blocks.
         tx_sender = [
             [
@@ -181,9 +182,16 @@ class Blockchain:
             return None
         return self.__chain[-1]
 
-    def add_transaction(self, sender, recipient, signature, amount=1.0):
+    def add_transaction(
+        self,
+        sender,
+        recipient,
+        signature,
+        amount=1.0,
+        is_receiving=False,
+    ):
         """Validate and append a transaction to the pending transaction pool."""
-        if self.public_key == None:
+        if self.public_key is None:
             return False
         transaction = Transaction(sender, recipient, signature, amount)
         if not Wallet.verify_transaction(transaction):
@@ -191,23 +199,24 @@ class Blockchain:
         if Verification.verify_transaction(transaction, self.get_balance):
             self.__open_transactions.append(transaction)
             self.save_data()
-            for node in self.__peer_nodes:
-                url = 'http://{}/broadcast-transaction'.format(node)
-                try:
-                    response = equests.post(
-                        url,
-                        json={
-                            "sender": sender,
-                            "recipient": recipient,
-                            "amount": amount,
-                            "signature": signature,
-                        },
-                    )
-                    if response.status_code == 400 or response.status_code == 500:
-                        print("transaction declined, needs resolving")
-                        return False
-                except requests.exceptions.ConnectionError:
-                    continue
+            if not is_receiving:
+                for node in self.__peer_nodes:
+                    url = 'http://{}/broadcast-transaction'.format(node)
+                    try:
+                        response = requests.post(
+                            url,
+                            json={
+                                "sender": sender,
+                                "recipient": recipient,
+                                "amount": amount,
+                                "signature": signature,
+                            },
+                        )
+                        if response.status_code == 400 or response.status_code == 500:
+                            print("transaction declined, needs resolving")
+                            return False
+                    except requests.exceptions.ConnectionError:
+                        continue
             return True
         return False
 

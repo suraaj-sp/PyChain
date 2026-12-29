@@ -81,6 +81,32 @@ def get_network_ui():
     return send_from_directory("ui", "network.html")
 
 
+@app.route("/broadcast-transaction")
+def broadcast_transaction():
+    values = request.get_json()
+    if not values:
+        response = {"message": "No data found."}
+        return jsonify(response), 400
+    required = ["sender", "recipient", "amount", "signature"]
+    if not all(key in values for key in required):
+        response = {"message": "some data is missing."}
+        return jsonify(response), 400
+    sucess = blockchain.add_transaction(
+        values["recipient"],
+        values["sender"],
+        values["amount"],
+        values["signature"],
+    )
+    if sucess:
+        response = {
+
+        }
+    else:
+        response = {
+
+        }
+
+
 @app.route("/transaction", methods=["POST"])
 def add_transaction():
     """Validate request fields, sign, and queue a new transaction."""
@@ -109,18 +135,18 @@ def add_transaction():
         recipient,
         signature,
         amount,
+        is_receiving=True,
     )
     if success:
         response = {
             "message": "Successfully added transaction.",
             "transaction": {
-                "sender": wallet.public_key,
-                "recipient": recipient,
-                "signature": signature,
-                "amount": amount,
+                "sender": values["sender"],
+                "recipient": values["recipient"],
+                "amount": values["amount"],
+                "signature": values["signature"],
 
             },
-            "funds": blockchain.get_balance(),
         }
         return jsonify(response), 201
     else:
@@ -137,7 +163,8 @@ def mine():
     block = blockchain.mine_block()
     if block is not None:
         dict_block = block.__dict__.copy()
-        dict_block['transactions'] = [tx.__dict__ for tx in dict_block['transactions']]
+        dict_block['transactions'] = [tx.__dict__ for tx in
+            dict_block['transactions']]
         response = {
             "message": "Block added successfully.",
             "block": dict_block,
@@ -166,7 +193,8 @@ def get_chain():
     chain_snapshot = blockchain.chain
     dict_chain = [block.__dict__.copy() for block in chain_snapshot]
     for dict_block in dict_chain:
-        dict_block['transactions'] = [tx.__dict__ for tx in dict_block['transactions']]
+        dict_block['transactions'] = [tx.__dict__ for tx in
+            dict_block['transactions']]
     return jsonify(dict_chain), 200
 
 

@@ -44,7 +44,7 @@ class Verification:
     def verify_transaction(transaction, get_balance, check_funds=True):
         # A transaction is valid when the sender's balance covers its amount.
         if check_funds:
-            sender_balance = get_balance()
+            sender_balance = get_balance(transaction.sender)
             return sender_balance >= transaction.amount and Wallet.verify_transaction(
                 transaction,
             )
