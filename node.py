@@ -1,4 +1,5 @@
 """Flask HTTP server and browser entry point for the blockchain."""
+from urllib import response
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -80,6 +81,7 @@ def get_network_ui():
     return send_from_directory("ui", "network.html")
 
 
+# Peer route: receive a transaction that another node created.
 @app.route("/broadcast-transaction", methods=["POST"])
 def broadcast_transaction():
     values = request.get_json()
@@ -105,6 +107,7 @@ def broadcast_transaction():
     return jsonify({"message": "Transaction rejected."}), 400
 
 
+# Peer route: receive a block that another node mined.
 @app.route("/broadcast-block", methods=["POST"])
 def broadcast_block():
     values = request.get_json()
@@ -115,14 +118,22 @@ def broadcast_block():
         response = {"message": "some data is missing."}
         return jsonify(response), 400
     block = values['block']
-    if block['index'] == blockchain.chain[-1].index + 1:
+    # Accept only the next block in line.
+    if block['index'] == (blockchain.chain[-1].index + 1):
         if blockchain.add_block(block):
             response = {"message": "Block added"}
             return jsonify(response), 201
         else:
-            return jsonify({"message":"block seems invalid."}), 500
+            response = {"message": "Block seems invalid"}
+            return jsonify(response), 409
+    # The peer is further ahead, so flag a conflict to resolve.
     elif block['index'] > blockchain.chain[-1].index:
-        pass
+        response = {
+            "message": "blockchain seems to differ from local blockchain.",
+        }
+        blockchain.resolve_conflicts = True
+        return jsonify(response), 200
+
     else:
         response = {
             "message": "blockchain seems to be shorter, block not added",
@@ -183,7 +194,10 @@ def add_transaction():
 @app.route("/mine", methods=["GET", "POST"])
 def mine():
     """Mine the open transaction pool into the next block."""
-    global blockchain
+    # Do not mine on a chain that is known to be behind.
+    if blockchain.resolve_conflicts:
+        response = {"message": "Resolve conflicts first, block not added!"}
+        return jsonify(response), 409
     block = blockchain.mine_block()
     if block is not None:
         dict_block = block.__dict__.copy()
@@ -202,6 +216,16 @@ def mine():
         }
         return jsonify(response), 500
 
+
+# Replace the local chain with a longer valid one from a peer.
+@app.route("/resolve-conflicts", methods=["POST"])
+def resolve_conflicts():
+    replaced = blockchain.resolve()
+    if replaced:
+        response = {"message":"Chain was replaced"}
+    else:
+        response = {"message":"Local chain kept!"}
+    return jsonify(response), 200
 
 @app.route("/transactions", methods=["GET"])
 def get_open_transactions():
@@ -222,6 +246,7 @@ def get_chain():
     return jsonify(dict_chain), 200
 
 
+# Network routes: add, remove, and list peer nodes (one direction only).
 @app.route("/node", methods=["POST"])
 def add_node():
     global blockchain
@@ -270,6 +295,7 @@ def get_nodes():
     return jsonify(response), 200
 
 
+# Each port gets its own wallet and blockchain files.
 if __name__ == "__main__":
     from argparse import ArgumentParser
 

@@ -26,9 +26,11 @@ class Blockchain:
         self.__peer_nodes = set()
         self.public_key = public_key
         self.node_id = node_id
+        self.resolve_conflicts = False
         # Restore saved data before assigning the node that owns this blockchain.
         self.load_data()
 
+    # Return a copy so callers cannot change the real chain.
     @property
     def chain(self):
         return self.__chain[:]
@@ -37,6 +39,7 @@ class Blockchain:
     def chain(self, val):
         self.__chain = val
 
+    # Transactions waiting to be mined.
     def get_open_transactions(self):
         return self.__open_transactions[:]
 
@@ -199,6 +202,7 @@ class Blockchain:
         if Verification.verify_transaction(transaction, self.get_balance):
             self.__open_transactions.append(transaction)
             self.save_data()
+            # Share only locally created transactions, to avoid loops.
             if not is_receiving:
                 for node in self.__peer_nodes:
                     url = 'http://{}/broadcast-transaction'.format(node)
@@ -222,7 +226,7 @@ class Blockchain:
 
     def mine_block(self):
         """Mine pending transactions into a new block and award the miner."""
-        if self.public_key == None:
+        if self.public_key is None:
             return None
         last_block = self.__chain[-1]
         hashed_block = hash_block(last_block)
@@ -254,10 +258,11 @@ class Blockchain:
         self.__open_transactions = []
         self.save_data()
         for node in self.__peer_nodes:
+            # Send the new block to every peer.
             url = 'http://{}/broadcast-block'.format(node)
             converted_block = block.__dict__.copy()
             converted_block["transactions"] = [tx.__dict__ for tx in
-                converted_block["transactions"]]
+                block.transactions]
             try:
                 response = requests.post(
                     url,
@@ -267,21 +272,26 @@ class Blockchain:
                     timeout=3,
                 )
                 if not response.ok:
-                    print("block {} declined the transaction".format(node))
-            except requests.exceptions.RequestException:
+                    print("Peer {} declined the transaction".format(node))
+                if response.status_code == 409:
+                    self.resolve_conflicts = True
+            except requests.exceptions.ConnectionError:
                 continue
         return block
 
+    # Validate a block received from a peer and append it.
     def add_block(self, block):
-        transactions = [
-            Transaction(tx["sender"], tx["recipient"], tx["signature"], tx["amount"])
-            for tx in block["transactions"]]
+        transactions = [Transaction(
+            tx["sender"],
+            tx["recipient"],
+            tx["signature"],
+            tx["amount"],
+        ) for tx in block["transactions"]]
         proof_is_valid = Verification.valid_proof(
             transactions[:-1],
             block["previous_hash"],
             block["proof"],
         )
-
         hashes_match = hash_block(self.chain[-1]) == block["previous_hash"]
         if not proof_is_valid or not hashes_match:
             return False
@@ -293,9 +303,60 @@ class Blockchain:
             block["timestamp"],
         )
         self.__chain.append(converted_block)
+        # Remove pending transactions that this block already contains.
+        stored_transactions = self.__open_transactions[:]
+        for itx in block["transactions"]:
+            for opentx in stored_transactions:
+                if opentx.sender == itx["sender"] and opentx.recipient == itx[
+                    "recipient"
+                ] and opentx.amount == itx["amount"] and opentx.signature == itx[
+                    "signature"
+                ]:
+                    try:
+                        self.__open_transactions.remove(opentx)
+                    except ValueError:
+                        print("Item was already removed.")
+
         self.save_data()
         return True
 
+    # Consensus rule: the longest valid chain wins.
+    def resolve(self):
+        winner_chain = self.chain
+        replace = False
+        for node in self.__peer_nodes:
+            url = 'http://{}/chain'.format(node)
+            try:
+                response = requests.get(url)
+                node_chain = response.json()
+                node_chain = [Block(
+                    block["index"],
+                    block["previous_hash"],
+                    [Transaction(
+                        tx["sender"],
+                        tx["recipient"],
+                        tx["signature"],
+                        tx["amount"], ) for tx in block["transactions"]],
+                    block["proof"],
+                    block["timestamp"], ) for block in node_chain]
+                node_chain_length = len(node_chain)
+                local_chain_length = len(self.chain)
+                if node_chain_length > local_chain_length and Verification.verify_chain(
+                        node_chain,
+                ):
+                    winner_chain = node_chain
+                    replace = True
+            except requests.exceptions.ConnectionError:
+                continue
+        self.resolve_conflicts = False
+        self.chain = winner_chain
+        # Old pending transactions may not fit the new chain.
+        if replace:
+            self.__open_transactions = []
+        self.save_data()
+        return replace
+
+    # Peer list management; every change is saved to disk.
     def add_peer_nodes(self, node):
         self.__peer_nodes.add(node)
         self.save_data()

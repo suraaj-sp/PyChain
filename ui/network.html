@@ -168,6 +168,7 @@
 <body>
     <div id="message" role="status" aria-live="polite"></div>
     <main class="wrap">
+        <!-- Title and navigation -->
         <section class="panel dark">
             <header>
                 <div class="brand">
@@ -188,6 +189,7 @@
             </div>
         </section>
 
+        <!-- Add a peer and list connected peers -->
         <section class="grid">
             <div class="panel">
                 <div class="eyebrow">Peer connection</div>
@@ -219,6 +221,15 @@
             </div>
         </section>
 
+        <section class="panel">
+            <div class="eyebrow">Chain sync</div>
+            <h2>Resolve conflicts</h2>
+            <div class="box">
+                <p class="node-count">Replace this node's chain with a longer valid chain from a peer. This clears open transactions if the chain is replaced.</p>
+                <button type="button" id="resolveBtn">Resolve conflicts</button>
+            </div>
+        </section>
+
         <footer>
             <a class="credit" href="https://github.com/suraaj-sp" target="_blank" rel="noopener noreferrer">
                 Built by <strong>suraaj-sp</strong>
@@ -226,6 +237,7 @@
         </footer>
     </main>
 
+    <!-- Page logic that calls the Flask API -->
     <script>
         let busy = false;
         let hideTimer;
@@ -251,6 +263,7 @@
             return data;
         }
 
+        // Rebuild the peer table.
         function renderNodes(nodes) {
             const rows = $("nodeRows");
             rows.replaceChildren();
@@ -287,11 +300,13 @@
             renderNodes(data.all_nodes || []);
         }
 
+        // Run one action at a time and show its result.
         async function run(action, refresh = true) {
             if (busy) return;
             busy = true;
             $("addNodeBtn").disabled = true;
             $("loadNodesBtn").disabled = true;
+            $("resolveBtn").disabled = true;
             try {
                 const message = await action();
                 if (message) showMessage(message, "ok");
@@ -302,6 +317,7 @@
                 busy = false;
                 $("addNodeBtn").disabled = false;
                 $("loadNodesBtn").disabled = false;
+                $("resolveBtn").disabled = false;
             }
         }
 
@@ -318,6 +334,12 @@
         $("loadNodesBtn").onclick = () => run(async () => {
             await refreshNodes();
             return "Peer nodes loaded.";
+        }, false);
+
+        // Ask this node to take a longer chain from its peers.
+        $("resolveBtn").onclick = () => run(async () => {
+            const data = await api("/resolve-conflicts", "POST");
+            return data.message;
         }, false);
 
         async function removeNode(node) {

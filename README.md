@@ -21,6 +21,8 @@ and a browser interface to demonstrate how a blockchain can operate.
 - Chain integrity checks for previous-block hashes and proofs
 - A Flask JSON API and a responsive browser dashboard
 - A legacy interactive command-line node
+- Multiple nodes that share transactions and blocks over HTTP
+- Conflict resolution: the longest valid chain wins
 
 ## Core ideas
 
@@ -46,8 +48,8 @@ signatures with PKCS#1 v1.5 over a SHA-256 digest of the sender, recipient,
 and amount.
 
 Keys are encoded as hexadecimal DER text. The public key and private key are
-stored in `wallet.txt`. The private key should remain private and should not
-be committed to source control.
+stored in `wallet-<port>.txt`. The private key should remain private; these
+files are listed in `.gitignore`.
 
 ### Proof of work
 
@@ -67,10 +69,11 @@ Balances are reconstructed from the transaction history:
 
 ### Persistence
 
-`blockchain.txt` stores two JSON lines:
+`blockchain-<port>.txt` stores three JSON lines:
 
 1. A serialized array of blocks and confirmed transactions.
 2. A serialized array of open transactions waiting to be mined.
+3. The list of peer nodes.
 
 If the file is missing or invalid, the application starts with a genesis block
 and an empty open-transaction pool.
@@ -86,6 +89,7 @@ The project uses both standard-library modules and third-party packages:
 | `time` | Creates block timestamps |
 | `functools.reduce` | Sums incoming and outgoing transaction amounts |
 | `binascii` | Encodes and decodes DER keys and signatures in hexadecimal |
+| `requests` | Sends transactions, blocks, and chains between nodes |
 | `Flask` | Provides the HTTP API and serves the browser interface |
 | `PyCryptodome` | Generates RSA keys and performs SHA-256 digital signatures |
 
@@ -107,8 +111,9 @@ The browser dashboard uses plain HTML, CSS, and JavaScript plus the
 | `utility/printable.py` | Shared readable representation base class |
 | `utility/__init__.py` | Utility package export |
 | `ui/node.html` | Browser wallet, transaction, mining, and block explorer UI |
-| `blockchain.txt` | Serialized chain and pending transactions |
-| `wallet.txt` | Persisted public and private wallet keys |
+| `ui/network.html` | Peer management and conflict resolution UI |
+| `blockchain-<port>.txt` | Serialized chain, pending transactions, and peers |
+| `wallet-<port>.txt` | Persisted public and private wallet keys |
 
 ## Requirements
 
@@ -166,6 +171,26 @@ The dashboard provides these operations:
 4. Mine the pending pool into a block.
 5. Inspect chain blocks and transaction flow.
 
+## Run multiple nodes
+
+Start each node in its own terminal:
+
+```bash
+python node.py -p 5000
+python node.py -p 5001
+```
+
+1. Open each node in the browser and create or load a wallet.
+2. On each node's **Network** page, add the other node (for example
+   `127.0.0.1:5001`). A connection only works one way, so add both sides.
+3. Send coins and mine. New transactions and blocks are sent to peers.
+4. Reload the page to see updates from another node.
+5. If a node has fallen behind, click **Resolve conflicts**. This also clears
+   its open transactions when the chain is replaced.
+
+The server listens on `127.0.0.1` only. It has no authentication and returns
+the private key from `/wallet`, so do not expose it to the public internet.
+
 ## API endpoints
 
 | Method | Endpoint | Purpose |
@@ -182,6 +207,9 @@ The dashboard provides these operations:
 | `POST` | `/node` | Add a peer node |
 | `DELETE` | `/node/<node_url>` | Remove a peer node |
 | `GET` | `/nodes` | List all peer nodes |
+| `POST` | `/broadcast-transaction` | Receive a transaction from a peer |
+| `POST` | `/broadcast-block` | Receive a block from a peer |
+| `POST` | `/resolve-conflicts` | Adopt the longest valid peer chain |
 
 ## Run the legacy console node
 
@@ -200,5 +228,4 @@ This is a practical Python learning project. It demonstrates applied concepts
 including object-oriented modeling, RSA cryptography, hashing, proof-of-work,
 JSON persistence, HTTP routes, and browser-to-server communication. It does not
 implement a production distributed consensus network or a secure peer-to-peer
-protocol. It is not based on AI-generated logic and can be studied directly as
-ordinary Python code.
+protocol.

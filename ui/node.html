@@ -303,6 +303,18 @@
     </section>
   </div>
 
+  <!-- Conflict panel: fetch a longer chain from peer nodes. -->
+  <div class="panel light">
+    <div class="eyebrow">Chain sync</div>
+    <h2>Resolve conflicts</h2>
+    <div class="box">
+      <p>Replace this node's chain with a longer valid chain from a peer. This clears open transactions if the chain is replaced.</p>
+      <div class="buttons">
+        <button type="button" id="resolveBtn">Resolve conflicts</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Project credit and external author link. -->
   <footer>
       <a class="credit" href="https://github.com/suraaj-sp" target="_blank" rel="noopener noreferrer">
@@ -478,7 +490,7 @@
   async function run(action) {
     if (busy) return;
     busy = true;
-    const buttons = document.querySelectorAll("#createBtn, #loadBtn, #mineBtn, #sendForm button");
+    const buttons = document.querySelectorAll("#createBtn, #loadBtn, #mineBtn, #resolveBtn, #sendForm button");
     buttons.forEach((b) => (b.disabled = true));
     try {
       showMessage(await action(), "ok");
@@ -516,6 +528,9 @@
     if (!publicKey) throw new Error("Create or load a wallet first.");
     return (await api("/mine", "POST")).message;
   });
+
+  // Ask this node to take a longer chain from its peers.
+  $("resolveBtn").onclick = () => run(async () => (await api("/resolve-conflicts", "POST")).message);
 
   $("sendForm").onsubmit = (event) => {
     event.preventDefault();
