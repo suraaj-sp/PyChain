@@ -195,15 +195,15 @@ the private key from `/wallet`, so do not expose it to the public internet.
 
 ### Wallet dashboard
 
-![Wallet dashboard](<Screenshot From 2026-12-29 23-03-59.png>)
+![Wallet dashboard](screenshots/wallet-dashboard.png)
 
 ### Mining and transactions
 
-![Mining and transactions](<Screenshot From 2026-12-29 23-04-04.png>)
+![Mining and transactions](screenshots/mining-and-transactions.png)
 
 ### Network operations
 
-![Network operations](<Screenshot From 2026-12-29 23-04-09.png>)
+![Network operations](screenshots/network-operations.png)
 
 ## API endpoints
 
