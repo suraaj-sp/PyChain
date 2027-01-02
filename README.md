@@ -1,5 +1,7 @@
 # PyChain: Practical Python Blockchain
 
+> **Not another to-do app.** PyChain is a working blockchain you can run, mine and connect across nodes.
+
 PyChain is a small, applied Python blockchain project built to make core
 blockchain ideas concrete through working code. It is a hands-on learning
 application, not an AI-powered system: no artificial intelligence or model API
